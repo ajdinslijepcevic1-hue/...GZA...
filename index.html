@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlanAI – Enterprise Workflow Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand-primary: #6366F1;
+            --brand-dark: #0F172A;
+            --bg-main: #F8FAFC;
+        }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg-main); 
+            color: #334155;
+            letter-spacing: -0.01em;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .glass-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.06);
+        }
+
+        .sidebar-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .sidebar-item.active {
+            background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+            color: white !important;
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);
+        }
+
+        .table-row {
+            transition: all 0.2s ease;
+        }
+        .table-row:hover {
+            background-color: #F1F5F9;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-stats { animation: fadeInScale 0.4s ease-out forwards; }
+
+        @media print {
+            aside, .no-print, button { display: none !important; }
+            main { margin-left: 0 !important; padding: 0 !important; width: 100% !important; }
+            .glass-card { border: 1px solid #E2E8F0 !important; box-shadow: none !important; }
+        }
+
+        .stats-month-card {
+            border-left: 5px solid #6366F1;
+            background: linear-gradient(to right, #FFFFFF, #F8FAFC);
+        }
+        
+        .badge-indigo { background: rgba(99, 102, 241, 0.1); color: #4F46E5; }
+
+        .modal-overlay {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="app" class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside class="w-72 fixed inset-y-0 left-0 bg-[#0F172A] flex flex-col p-8 z-50 no-print text-slate-300">
+            <div class="flex items-center gap-4 mb-12">
+                <div class="w-12 h-12 bg-indigo-500 rounded-2xl flex items-center justify-center shadow-2xl shadow-indigo-500/40 rotate-3">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white tracking-tighter">PlanAI</h1>
+                    <span class="text-[10px] font-bold text-indigo-400 tracking-[0.2em] uppercase">Enterprise v2</span>
+                </div>
+            </div>
+
+            <nav class="flex-1 space-y-2">
+                <button onclick="changeView('dashboard')" id="nav-dashboard" class="sidebar-item active w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl font-semibold text-sm text-left">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                    <span>Pipeline</span>
+                </button>
+                <button onclick="changeView('stats')" id="nav-stats" class="sidebar-item w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl font-semibold text-sm text-left hover:bg-slate-800 transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    <span>Analytics</span>
+                </button>
+                <button onclick="changeView('archive')" id="nav-archive" class="sidebar-item w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl font-semibold text-sm text-left hover:bg-slate-800 transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                    <span>Archiv</span>
+                </button>
+                <button onclick="changeView('team')" id="nav-team" class="sidebar-item w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl font-semibold text-sm text-left hover:bg-slate-800 transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    <span>Team</span>
+                </button>
+            </nav>
+
+            <div class="mt-auto no-print pt-8 border-t border-slate-800">
+                <div class="flex items-center gap-3 px-2 mb-6">
+                    <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.8)]"></div>
+                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">Cloud Sync Active</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 ml-72 p-10 transition-all">
+            <header class="flex items-center justify-between mb-12 no-print">
+                <div>
+                    <h2 id="view-title" class="text-4xl font-black text-slate-900 tracking-tight">Pipeline</h2>
+                    <p class="text-slate-500 font-medium mt-1 italic" id="current-date"></p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button onclick="openModal('order')" class="bg-indigo-600 text-white px-8 py-4 rounded-2xl font-bold shadow-xl shadow-indigo-200 hover:bg-indigo-700 transition-all flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="3" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                        Neuer Auftrag
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="space-y-10 animate-stats">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <div class="glass-card p-8 rounded-3xl">
+                        <span class="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-3">Live-Aufträge</span>
+                        <div class="text-4xl font-black text-slate-900" id="stat-active">0</div>
+                    </div>
+                    <div class="glass-card p-8 rounded-3xl">
+                        <span class="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-3">GZA Ausstehend</span>
+                        <div class="text-4xl font-black text-amber-500" id="stat-gza">0</div>
+                    </div>
+                    <div class="glass-card p-8 rounded-3xl">
+                        <span class="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-3">Frist Kritisch</span>
+                        <div class="text-4xl font-black text-rose-500" id="stat-deadline">0</div>
+                    </div>
+                    <div class="glass-card p-6 rounded-3xl flex flex-col justify-between">
+                        <span class="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-4">Team Last</span>
+                        <div id="dashboard-team-capacities" class="space-y-3 overflow-y-auto max-h-[80px]"></div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-[2.5rem] overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-[11px] font-extrabold text-slate-400 uppercase tracking-[0.15em] border-b border-slate-100">
+                                    <th class="py-6 px-8">Objekt-Details</th>
+                                    <th class="py-6 px-4">GZA Frist</th>
+                                    <th class="py-6 px-4">Liefertermin</th>
+                                    <th class="py-6 px-4">Zeichner</th>
+                                    <th class="py-6 px-8 text-right">Aktionen</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pipeline-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats View -->
+            <div id="view-stats" class="hidden space-y-8 animate-stats">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+                    <div class="lg:col-span-3 no-print">
+                        <div class="glass-card rounded-3xl p-6 sticky top-10">
+                            <h3 class="text-xs font-black uppercase tracking-[0.2em] text-indigo-500 mb-8">Bericht auswählen</h3>
+                            <div id="stats-time-list" class="space-y-4"></div>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-9">
+                        <div id="stats-detail-card" class="glass-card rounded-[3rem] p-12 min-h-[700px]">
+                            <div id="stats-detail-empty" class="flex flex-col items-center justify-center h-[500px] text-slate-300">
+                                <p class="font-bold text-lg">Wählen Sie einen Zeitraum für die Analyse</p>
+                            </div>
+                            <div id="stats-detail-content" class="hidden">
+                                <div id="stats-header" class="mb-10 flex justify-between">
+                                    <h3 id="stats-display-title" class="text-5xl font-black text-slate-900 tracking-tighter">---</h3>
+                                    <span id="stats-display-total" class="text-5xl font-black text-indigo-600">0</span>
+                                </div>
+                                <div id="stats-display-team" class="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12"></div>
+                                <div id="months-list-container" class="space-y-10 mt-10"></div>
+                                <table class="w-full mt-10 text-left border-t border-slate-100">
+                                    <tbody id="stats-display-projects" class="divide-y divide-slate-50"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Archive View -->
+            <div id="view-archive" class="hidden animate-stats">
+                <div class="glass-card rounded-[2.5rem] overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="border-b border-slate-100">
+                            <tr class="text-[11px] font-black text-slate-400 uppercase tracking-widest">
+                                <th class="py-6 px-8">Objekt</th>
+                                <th class="py-6 px-4 text-center">Archiviert am</th>
+                                <th class="py-6 px-4">Zeichner</th>
+                                <th class="py-6 px-4 text-center">Elemente</th>
+                                <th class="py-6 px-8 text-right">Aktionen</th>
+                            </tr>
+                        </thead>
+                        <tbody id="archive-body" class="divide-y divide-slate-50"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Team View -->
+            <div id="view-team" class="hidden animate-stats">
+                <div id="team-list" class="grid grid-cols-1 md:grid-cols-4 gap-8"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Order Modal (Modified) -->
+    <div id="modal-order" class="fixed inset-0 z-[100] hidden items-center justify-center p-6 bg-slate-900/60 backdrop-blur-md">
+        <div class="bg-white rounded-[2.5rem] p-10 w-full max-w-xl shadow-2xl">
+            <h3 id="order-modal-title" class="text-3xl font-black mb-8 tracking-tight text-slate-900">Auftragsdetails</h3>
+            <form id="order-form" class="space-y-6">
+                <input type="hidden" id="edit-id">
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Objektname / Projekt</label>
+                    <input type="text" id="objekt" required class="w-full bg-slate-50 border-none px-6 py-4 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 transition-all font-medium text-slate-700">
+                </div>
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Eingang</label>
+                        <input type="date" id="date_received" required class="w-full bg-slate-50 border-none px-6 py-4 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 font-medium">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Lieferung</label>
+                        <input type="date" id="date_delivery" required class="w-full bg-slate-50 border-none px-6 py-4 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 font-medium">
+                    </div>
+                </div>
+                <!-- New GZA Manuell Field -->
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-black uppercase text-indigo-500 tracking-widest">GZA Manuell (Optional)</label>
+                    <input type="date" id="date_gza_manual" class="w-full bg-indigo-50/30 border-2 border-indigo-50 px-6 py-4 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 font-medium text-indigo-700 placeholder-indigo-300">
+                    <p class="text-[9px] text-slate-400 font-medium px-2 italic">Falls leer, wird automatisch GZA = Eingang + 10 Arbeitstage berechnet.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Zeichner</label>
+                        <select id="assignee" class="w-full bg-slate-50 border-none px-6 py-4 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 font-medium"></select>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black uppercase text-slate-400 tracking-widest">Elemente</label>
+                        <input type="number" id="elements" value="10" class="w-full bg-slate-50 border-none px-6 py-4 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 font-medium">
+                    </div>
+                </div>
+                <div class="flex gap-4 pt-8">
+                    <button type="button" onclick="closeModal()" class="flex-1 px-8 py-4 rounded-2xl font-bold text-slate-500 hover:bg-slate-50 transition-all">Abbrechen</button>
+                    <button type="submit" class="flex-1 px-8 py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-xl shadow-indigo-200 hover:bg-indigo-700 transition-all">Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Team Modal -->
+    <div id="modal-team" class="fixed inset-0 z-[100] hidden items-center justify-center p-6 bg-slate-900/40 backdrop-blur-md">
+        <div class="bg-white rounded-[2rem] p-10 w-full max-w-sm shadow-2xl">
+            <h3 class="text-2xl font-black mb-6 text-slate-900">Neues Mitglied</h3>
+            <div class="space-y-4">
+                <input type="text" id="team-name" placeholder="Name des Zeichners" class="w-full bg-slate-50 border-none px-6 py-4 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 font-medium">
+                <div class="flex gap-3 pt-6">
+                    <button onclick="closeModal()" class="flex-1 px-4 py-3 font-bold text-slate-400">Abbrechen</button>
+                    <button onclick="addTeamMember()" class="flex-1 px-4 py-4 bg-slate-900 text-white rounded-2xl font-bold shadow-lg">Hinzufügen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div id="modal-confirm" class="fixed inset-0 z-[110] hidden items-center justify-center p-6 modal-overlay">
+        <div class="bg-white rounded-[2.5rem] p-10 w-full max-w-md shadow-2xl">
+            <h3 class="text-2xl font-black text-center text-slate-900 mb-2">Auftrag löschen?</h3>
+            <p class="text-slate-500 text-center mb-8 font-medium">Diese Aktion ist endgültig.</p>
+            <div class="flex gap-4">
+                <button onclick="closeModal()" class="flex-1 px-6 py-4 rounded-2xl font-bold text-slate-500">Abbrechen</button>
+                <button id="confirm-delete-btn" class="flex-1 px-6 py-4 bg-rose-600 text-white rounded-2xl font-bold">Löschen</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, onSnapshot, doc, Timestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        const firebaseConfig = { apiKey: "AIzaSyBrpOIH2U5Egl5yiVX4RM2I9XI5kUU1UCw", authDomain: "gzaa-d38df.firebaseapp.com", projectId: "gzaa-d38df", storageBucket: "gzaa-d38df.firebasestorage.app", messagingSenderId: "209638536455", appId: "1:209638536455:web:14e79e810dfe6cc65e81a2" };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = 'gzaa-d38df';
+
+        const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+        const teamCol = collection(db, 'artifacts', appId, 'public', 'data', 'team');
+
+        let user = null;
+        let orders = [];
+        let team = [];
+
+        const init = async () => {
+            await signInAnonymously(auth);
+            onAuthStateChanged(auth, (u) => { user = u; if (user) subscribeToData(); });
+        };
+
+        const subscribeToData = () => {
+            onSnapshot(ordersCol, (snapshot) => { orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderAll(); });
+            onSnapshot(teamCol, (snapshot) => { team = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); updateAssigneeDropdown(); renderTeam(); });
+        };
+
+        window.changeView = (v) => {
+            ['dashboard', 'stats', 'archive', 'team'].forEach(x => {
+                document.getElementById(`view-${x}`).classList.add('hidden');
+                document.getElementById(`nav-${x}`).classList.remove('active');
+            });
+            document.getElementById(`view-${v}`).classList.remove('hidden');
+            document.getElementById(`nav-${v}`).classList.add('active');
+            document.getElementById('view-title').innerText = v === 'dashboard' ? 'Pipeline' : v === 'stats' ? 'Analytics' : v === 'archive' ? 'Archiv' : 'Team';
+            if (v === 'stats') renderStatsSidebar();
+        };
+
+        // Utility: Business Day Calculation
+        const addBusinessDays = (d, n) => { 
+            let res = new Date(d); 
+            let added = 0; 
+            while (added < n) { 
+                res.setDate(res.getDate() + 1); 
+                if (res.getDay() !== 0 && res.getDay() !== 6) added++; 
+            } 
+            return res; 
+        };
+
+        const getBusinessDaysBetween = (s, e) => { 
+            let c = 0; 
+            let cur = new Date(s); cur.setHours(0,0,0,0); 
+            let tar = new Date(e); tar.setHours(0,0,0,0); 
+            while (cur < tar) { 
+                if (cur.getDay() !== 0 && cur.getDay() !== 6) c++; 
+                cur.setDate(cur.getDate() + 1); 
+            } 
+            return c; 
+        };
+
+        window.openModal = (t, id = null) => {
+            if (t === 'order') {
+                const f = document.getElementById('order-form'); f.reset();
+                document.getElementById('edit-id').value = id || '';
+                if (id) {
+                    const o = orders.find(x => x.id === id);
+                    document.getElementById('objekt').value = o.objekt;
+                    document.getElementById('date_received').value = o.date_received;
+                    document.getElementById('date_delivery').value = o.date_delivery;
+                    document.getElementById('date_gza_manual').value = o.date_gza_manual || '';
+                    document.getElementById('assignee').value = o.assignee || '';
+                    document.getElementById('elements').value = o.elements;
+                }
+                document.getElementById('modal-order').classList.replace('hidden', 'flex');
+            } else if (t === 'team') {
+                document.getElementById('modal-team').classList.replace('hidden', 'flex');
+            } else if (t === 'confirm') {
+                document.getElementById('modal-confirm').classList.replace('hidden', 'flex');
+                document.getElementById('confirm-delete-btn').onclick = async () => {
+                    await deleteDoc(doc(ordersCol, id));
+                    closeModal();
+                };
+            }
+        };
+
+        window.closeModal = () => document.querySelectorAll('[id^="modal-"]').forEach(m => m.classList.replace('flex', 'hidden'));
+
+        document.getElementById('order-form').onsubmit = async (e) => {
+            e.preventDefault(); if(!user) return;
+            const id = document.getElementById('edit-id').value;
+            const data = {
+                objekt: document.getElementById('objekt').value,
+                date_received: document.getElementById('date_received').value,
+                date_delivery: document.getElementById('date_delivery').value,
+                date_gza_manual: document.getElementById('date_gza_manual').value || null,
+                assignee: document.getElementById('assignee').value || null,
+                elements: parseInt(document.getElementById('elements').value) || 0,
+                gza_confirmed: id ? (orders.find(x => x.id === id).gza_confirmed || false) : false,
+                archived: id ? (orders.find(x => x.id === id).archived || false) : false
+            };
+            id ? await updateDoc(doc(ordersCol, id), data) : await addDoc(ordersCol, data);
+            closeModal();
+        };
+
+        window.setGZAStatus = async (id, s) => await updateDoc(doc(ordersCol, id), { gza_confirmed: s });
+        window.archiveOrder = async (id) => await updateDoc(doc(ordersCol, id), { archived: true, archived_at: Timestamp.now() });
+
+        const renderAll = () => {
+            const tbody = document.getElementById('pipeline-body');
+            const archiveBody = document.getElementById('archive-body');
+            tbody.innerHTML = ''; archiveBody.innerHTML = '';
+            
+            const active = orders.filter(o => !o.archived).sort((a,b) => new Date(a.date_delivery) - new Date(b.date_delivery));
+            active.forEach(o => {
+                const now = new Date();
+                // Logic: Prioritize manual GZA date, fallback to 10 days rule
+                const gzaD = o.date_gza_manual ? new Date(o.date_gza_manual) : addBusinessDays(new Date(o.date_received), 10);
+                const wGza = getBusinessDaysBetween(now, gzaD);
+                const deliveryDate = new Date(o.date_delivery);
+                const wDel = getBusinessDaysBetween(now, deliveryDate);
+
+                const tr = document.createElement('tr');
+                tr.className = "table-row";
+                tr.innerHTML = `
+                    <td class="py-8 px-8"><span class="font-extrabold text-slate-900 block text-lg mb-1">${o.objekt}</span><span class="badge-indigo text-[9px] px-2 py-0.5 rounded-lg font-black uppercase tracking-wider">${o.elements} Elemente</span></td>
+                    <td class="py-8 px-4">
+                        ${o.gza_confirmed ? `<span class="text-emerald-500 font-black text-[10px] uppercase tracking-widest bg-emerald-50 px-3 py-1 rounded-full">Erledigt</span>` : `
+                            <div class="flex flex-col">
+                                <span class="text-2xl font-black ${wGza < 3 ? 'text-rose-600' : 'text-slate-800'}">${wGza} <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Tage</span></span>
+                                <span class="text-[10px] text-slate-400 font-medium mt-0.5">${gzaD.toLocaleDateString('de-DE')}</span>
+                            </div>
+                        `}
+                        <button onclick="setGZAStatus('${o.id}', ${!o.gza_confirmed})" class="block text-[8px] text-slate-300 uppercase font-black tracking-widest mt-2 hover:text-indigo-500">${o.gza_confirmed ? 'Ändern' : 'Bestätigen'}</button>
+                    </td>
+                    <td class="py-8 px-4">
+                        <div class="flex flex-col">
+                            <span class="text-2xl font-black ${wDel < 5 ? 'text-rose-600' : 'text-slate-800'}">${wDel} <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Tage</span></span>
+                            <span class="text-[10px] text-slate-400 font-medium mt-0.5">${deliveryDate.toLocaleDateString('de-DE')}</span>
+                        </div>
+                    </td>
+                    <td class="py-8 px-4 font-bold text-slate-500 text-sm">${o.assignee || '<span class="text-slate-300">Offen</span>'}</td>
+                    <td class="py-8 px-8 text-right space-x-2">
+                        <button onclick="openModal('order', '${o.id}')" class="p-3 text-slate-300 hover:text-slate-900 hover:bg-white rounded-xl transition-all shadow-sm"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button>
+                        <button onclick="archiveOrder('${o.id}')" class="p-3 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-xl transition-all shadow-sm"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></button>
+                    </td>`;
+                tbody.appendChild(tr);
+            });
+
+            orders.filter(o => o.archived).sort((a,b) => b.archived_at - a.archived_at).forEach(o => {
+                const tr = document.createElement('tr');
+                tr.className = "table-row group";
+                tr.innerHTML = `<td class="py-6 px-8 font-bold text-slate-800">${o.objekt}</td><td class="py-6 px-4 text-center text-slate-400 font-medium">${o.archived_at?.toDate().toLocaleDateString('de-DE')}</td><td class="py-6 px-4 text-slate-500 font-semibold">${o.assignee || '-'}</td><td class="py-6 px-4 text-center font-black text-slate-800">${o.elements}</td><td class="py-6 px-8 text-right"><button onclick="openModal('confirm', '${o.id}')" class="p-2.5 text-slate-300 hover:text-rose-600 transition-all"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button></td>`;
+                archiveBody.appendChild(tr);
+            });
+            updateHeaderStats(active);
+        };
+
+        const updateHeaderStats = (active) => {
+            document.getElementById('stat-active').innerText = active.length;
+            document.getElementById('stat-gza').innerText = active.filter(o => !o.gza_confirmed).length;
+            document.getElementById('stat-deadline').innerText = active.filter(o => getBusinessDaysBetween(new Date(), new Date(o.date_delivery)) < 5).length;
+            const cont = document.getElementById('dashboard-team-capacities');
+            cont.innerHTML = '';
+            team.forEach(t => {
+                const el = active.filter(o => o.assignee === t.name).reduce((s,o) => s + o.elements, 0);
+                const l = Math.min(100, Math.round((el / 50) * 100));
+                const d = document.createElement('div');
+                d.className = "flex items-center gap-3 text-[9px] font-black uppercase";
+                d.innerHTML = `<span class="text-slate-400 w-16 truncate">${t.name}</span><div class="flex-1 bg-slate-100 h-1.5 rounded-full"><div class="h-full bg-indigo-500 rounded-full" style="width: ${l}%"></div></div><span class="text-indigo-600">${l}%</span>`;
+                cont.appendChild(d);
+            });
+        };
+
+        const renderStatsSidebar = () => {
+            const list = document.getElementById('stats-time-list');
+            list.innerHTML = '';
+            const currentYear = new Date().getFullYear();
+            const archived = orders.filter(o => o.archived && o.archived_at);
+            const periods = {};
+            periods[`Year-${currentYear}`] = { label: `Jahresbericht ${currentYear}`, total: 0, items: [], type: 'year', months: {} };
+
+            archived.forEach(o => {
+                const date = o.archived_at.toDate();
+                const y = date.getFullYear();
+                const m = date.getMonth();
+                const yKey = `Year-${y}`;
+                const mKey = `${y}-${m}`;
+                if (!periods[yKey]) periods[yKey] = { label: `Jahresbericht ${y}`, total: 0, items: [], type: 'year', months: {} };
+                if (!periods[yKey].months[mKey]) periods[yKey].months[mKey] = { label: date.toLocaleString('de-DE', { month: 'long' }) + ' ' + y, total: 0, items: [], type: 'month', mIdx: m };
+                periods[yKey].total += o.elements;
+                periods[yKey].items.push(o);
+                periods[yKey].months[mKey].total += o.elements;
+                periods[yKey].months[mKey].items.push(o);
+            });
+
+            Object.keys(periods).sort().reverse().forEach(yKey => {
+                const yData = periods[yKey];
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl border border-slate-100 mb-2 hover:bg-indigo-50 transition-all font-bold text-sm flex justify-between";
+                btn.innerHTML = `<span>${yData.label}</span><span class="text-indigo-600">${yData.total}</span>`;
+                btn.onclick = () => showStatsDetail(yData);
+                list.appendChild(btn);
+            });
+        };
+
+        const showStatsDetail = (data) => {
+            document.getElementById('stats-detail-empty').classList.add('hidden');
+            document.getElementById('stats-detail-content').classList.remove('hidden');
+            document.getElementById('stats-display-title').innerText = data.label;
+            document.getElementById('stats-display-total').innerText = data.total;
+            const pTable = document.getElementById('stats-display-projects');
+            pTable.innerHTML = '';
+            data.items.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = "text-sm";
+                tr.innerHTML = `<td class="py-4 font-bold">${p.objekt}</td><td class="py-4 text-center">${p.archived_at.toDate().toLocaleDateString('de-DE')}</td><td class="py-4 text-right font-black">${p.elements} E</td>`;
+                pTable.appendChild(tr);
+            });
+        };
+
+        window.addTeamMember = async () => {
+            const n = document.getElementById('team-name').value;
+            if(n) { await addDoc(teamCol, { name: n }); closeModal(); document.getElementById('team-name').value = ''; }
+        };
+
+        const renderTeam = () => {
+            const l = document.getElementById('team-list'); l.innerHTML = '';
+            team.forEach(t => {
+                const div = document.createElement('div');
+                div.className = "glass-card p-8 text-center rounded-3xl";
+                div.innerHTML = `<h4 class="font-black text-xl mb-1">${t.name}</h4><p class="text-[10px] uppercase font-bold text-slate-400 tracking-widest">Zeichner</p>`;
+                l.appendChild(div);
+            });
+        };
+
+        const updateAssigneeDropdown = () => {
+            const s = document.getElementById('assignee');
+            s.innerHTML = '<option value="">Nicht zugewiesen</option>';
+            team.forEach(t => s.innerHTML += `<option value="${t.name}">${t.name}</option>`);
+        };
+
+        init();
+        document.getElementById('current-date').innerText = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    </script>
+</body>
+</html>
